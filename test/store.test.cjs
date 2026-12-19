@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {JSDOM} = require('jsdom');
 const {attach} = require('../.millennium/Dist/webkit.js');
 
-test('store integration, late SteamDB, other plug-ins, region change, SPA and cleanup', async t => {
+function fixture(t) {
   const dom = new JSDOM('<html lang="fr"><head><meta itemprop="priceCurrency" content="CHF">' +
     '<meta itemprop="price" content="12.50"></head><body><div id="game_area_purchase">' +
     '<div id="millennium-instant-gaming-price"></div><button>Steam</button></div></body></html>',
@@ -12,65 +12,77 @@ test('store integration, late SteamDB, other plug-ins, region change, SPA and cl
   t.after(() => w.close());
   const settle = () => new Promise(resolve => setTimeout(resolve,200));
   const card = () => d.getElementById('dd-regional-history');
-  const html = '<a href="https://steamdb.info/app/620/" class="steamdb_prices">' +
-    '<div class="steamdb_prices_top">Prix le plus bas <b>CHF 3.50</b> et <b>CHF 5.00</b> sur 2 ans</div>' +
-    '<div class="steamdb_prices_bottom">Prix vu le 10 décembre</div></a>';
-  const stop = attach(w,d);
+  return {w,d,area,settle,card};
+}
+const response = (region='CHF',p='CHF 1.05') =>
+  JSON.stringify({success:true, region, data:{p,d:90,t:1576713600}});
+
+test('standalone card, no duplicate or interference, currency change and teardown', async t => {
+  const {w,d,area,settle,card} = fixture(t);
+  const requests = [];
+  const stop = attach(w,d,async key => {
+    requests.push(key);
+    return key.endsWith('CHF') ? response() : response('EUR','0,81€');
+  });
   await settle();
-  assert.equal(card(),null);
-  area.insertAdjacentHTML('afterbegin',html);
-  await settle();
-  const original = area.querySelector('.steamdb_prices');
   const root = card().shadowRoot;
-  assert.equal(root.querySelector('b').textContent,'CHF 3.50');
+  assert.equal(root.querySelector('b').textContent,'CHF 1.05');
   assert.match(root.querySelector('strong').textContent,/CHF/);
-  assert.match(root.querySelector('section small').textContent,/9[.,]00/);
+  assert.match(root.querySelector('section small').textContent,/11[.,]45/);
+  assert.match(root.querySelector('small').textContent,/2019/);
+  assert.equal(root.querySelector('span').textContent,'−90 %');
   assert.equal(root.querySelector('a').href,'steam://openurl_external/https://steamdb.info/app/620/#pricehistory');
-  assert.equal(original.style.display,'none');
   assert.ok(d.getElementById('millennium-instant-gaming-price'));
   assert.equal(area.querySelector('button').textContent,'Steam');
-  d.querySelector('[itemprop=price]').content = '3.50';
+  d.querySelector('[itemprop=price]').content = '1.05';
   await settle();
   assert.equal(card().shadowRoot.querySelector('section small').textContent,'Au plus bas');
   assert.equal(area.querySelectorAll('#dd-regional-history').length,1);
+  assert.deepEqual(requests,['620:CHF']);
   d.querySelector('[itemprop=priceCurrency]').content = 'EUR';
   await settle();
+  assert.deepEqual(requests,['620:CHF','620:EUR']);
+  assert.equal(card().shadowRoot.querySelector('b').textContent,'0,81€');
+  stop();
   assert.equal(card(),null);
-  assert.equal(original.style.display,'');
-  original.remove();
-  area.insertAdjacentHTML('afterbegin',html.replaceAll('CHF','EUR'));
+});
+
+test('delayed reply from previous game cannot replace the current game', async t => {
+  const {w,d,settle,card} = fixture(t);
+  let send;
+  const stop = attach(w,d,key => key === '620:CHF' ? new Promise(resolve=>{send=resolve}) : response('CHF','CHF 4.90'));
   await settle();
-  assert.match(card().shadowRoot.querySelector('strong').textContent,/EUR/);
+  assert.equal(card(),null);
   w.history.pushState({},'', '/app/10/');
   w.dispatchEvent(new w.PopStateEvent('popstate'));
   await settle();
-  assert.equal(card(),null);
-  w.history.pushState({},'', '/app/620/');
+  send(response());
+  await settle();
+  assert.equal(card().shadowRoot.querySelector('b').textContent,'CHF 4.90');
+  w.history.pushState({},'', '/wishlist/');
   w.dispatchEvent(new w.PopStateEvent('popstate'));
   await settle();
-  assert.ok(card());
-  stop();
   assert.equal(card(),null);
-  assert.equal(area.querySelector('.steamdb_prices').style.display,'');
+  stop();
 });
 
-test('no invented price when missing, recovery when SteamDB arrives later', async t => {
-  const dom = new JSDOM('<meta itemprop="priceCurrency" content="EUR"><div id="game_area_purchase"></div>',
-    {url:'https://store.steampowered.com/app/620/'});
-  const w = dom.window, d = w.document;
-  t.after(() => w.close());
-  const later = w.setTimeout.bind(w);
-  w.setTimeout = (callback, ms) => later(callback, ms === 6000 ? 20 : 10);
-  const stop = attach(w,d);
-  const root = () => d.getElementById('dd-regional-history').shadowRoot;
-  await new Promise(resolve => setTimeout(resolve,150));
-  assert.equal(root().querySelector('b'),null);
-  assert.match(root().querySelector('small').textContent,/unavailable/);
-  d.getElementById('game_area_purchase').insertAdjacentHTML('afterbegin',
-    '<a href="https://steamdb.info/app/620/" class="steamdb_prices"><div class="steamdb_prices_top">' +
-    '<b>−80%</b><b>1,99€</b></div></a>');
-  await new Promise(resolve => setTimeout(resolve,100));
-  assert.equal(root().querySelector('b').textContent,'1,99€');
-  assert.equal(root().querySelector('span').textContent,'−80%');
+test('service failure leaves a history link without a made-up price', async t => {
+  const {w,d,settle,card} = fixture(t);
+  const stop = attach(w,d,async () => { throw Error('offline'); });
+  await settle();
+  assert.equal(card().shadowRoot.querySelector('b'),null);
+  assert.match(card().shadowRoot.querySelector('em').textContent,/SteamDB/);
   stop();
+});
+test('runtime entry point calls Millennium with the app and regional currency only',async t => {
+  const {readFileSync}=require('node:fs');
+  const {runInNewContext}=require('node:vm');
+  const {w,d,settle,card} = fixture(t);
+  const calls=[];
+  w.Millennium={callServerMethod:async (...args) => {calls.push(JSON.stringify(args));return response()}};
+  runInNewContext(readFileSync('.millennium/Dist/webkit.js','utf8'),{window:w,document:d,location:w.location});
+  await settle();
+  assert.deepEqual(calls,[JSON.stringify(['com.darkdragon14.steamdb-price','GetRegionalLow',{key:'620:CHF'}])]);
+  assert.equal(card().shadowRoot.querySelector('b').textContent,'CHF 1.05');
+  w.PLUGIN_LIST['com.darkdragon14.steamdb-price'].dispose();
 });

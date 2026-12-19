@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 meta = json.loads((root / 'plugin.json').read_text(encoding='utf-8'))
 name = meta['name']
-files = ['plugin.json', '.millennium/Dist/index.js', '.millennium/Dist/webkit.js',
+files = ['plugin.json', 'backend/main.lua', 'backend/transport.lua', '.millennium/Dist/index.js', '.millennium/Dist/webkit.js',
          'README.md', 'README.fr.md', 'THIRD_PARTY_NOTICES.txt']
 dest = Path.cwd() / ('steamdb-price-millennium-' + meta['version'] + '.zip')
 with ZipFile(dest, 'w', compression=ZIP_DEFLATED) as archive:

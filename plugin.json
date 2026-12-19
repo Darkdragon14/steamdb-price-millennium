@@ -2,7 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/src/system/plugin-schema.json",
   "name": "com.darkdragon14.steamdb-price",
   "common_name": "Regional Price History",
-  "version": "0.1.0",
-  "description": "Shows your regional historical low and price difference using SteamDB for Extendium.",
-  "useBackend": false
+  "version": "0.2.0",
+  "description": "Shows the regional SteamDB historical low and the difference from today's Steam price.",
+  "useBackend": true,
+  "backendType": "lua"
 }

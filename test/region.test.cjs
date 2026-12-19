@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {getRegion, readWidget, current, compare, amount} = require('../.millennium/Dist/webkit.js');
+const {getRegion, interpret, current, compare, amount} = require('../.millennium/Dist/webkit.js');
 
 function store(currency, country, price = '12.50', code) {
   const dataset = {
@@ -32,11 +32,15 @@ test('only game pages in the Steam store', () => {
   assert.equal(current(doc, {...url, hostname:'other.example'}),undefined);
   assert.equal(current(doc, {...url, pathname:'/wishlist/'}),undefined);
 });
-test('keep the all-time low, ignore the two-year low and reject another app', () => {
-  const w = {href:'https://steamdb.info/app/620/',querySelectorAll:()=>
-    ['−90%', 'CHF 1.50', 'CHF 3.50'].map(textContent=>({textContent})), querySelector:()=>null};
-  assert.equal(readWidget(w, '620').price,'CHF 1.50');
-  assert.equal(readWidget(w, '10'),undefined);
+test('keep only the regional all-time low and ignore the two-year low', () => {
+  const response = {success:true, region:'CHF', data:{p:'CHF 1.05', d:90, t:1576713600, l:'CHF 1.99'}};
+  assert.deepEqual(interpret(JSON.stringify(response), 'CHF'),
+    {price:'CHF 1.05', discount:'−90 %',date:1576713600});
+  assert.equal(interpret(response,'EUR'),null);
+  for (const p of ['1,99€', 'EUR 1.99', 'USD 1.99', '<img src=1>', '']) {
+    assert.equal(interpret({...response,data:{p}},'CHF'),null);
+  }
+  assert.equal(interpret('bad JSON','CHF'),null);
 });
 test('localized amounts and exact difference', () => {
   assert.equal(amount('CHF 1’234.50'),123450);

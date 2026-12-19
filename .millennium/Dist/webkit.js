@@ -80,17 +80,21 @@
     return (fr ? 'Actuellement +' : 'Now +') + formatted;
   }
 
-  function readWidget(widget, app) {
-    if (!widget) return;
-    const url = widget.href?.replace(/^steam:\/\/openurl_external\//, '');
-    if (url?.split(/[?#]/)[0] !== 'https://steamdb.info/app/' + app + '/') return;
-    // In Japanese the discount comes first. With two prices the second is the 2-year low.
-    const values = Array.from(widget.querySelectorAll('.steamdb_prices_top b'), b => b.textContent.trim());
-    const price = values.find(x => /\d/.test(x) && !/[%٪％]/.test(x));
-    if (!price || price.length > 80 || /[<>]/.test(price)) return;
-    const discount = values.find(x => /[%٪％]/.test(x) && x.length < 12);
-    const date = widget.querySelector('.steamdb_prices_bottom')?.textContent.trim();
-    return {price, discount, date: date && !date.includes('…') ? date.slice(0, 160) : ''};
+  function interpret(raw, region) {
+    const obj = typeof raw === 'string' ? parse(raw) : raw;
+    const d = obj?.data;
+    if (obj?.success !== true || obj.region !== region || typeof d?.p !== 'string' ||
+        d.p.length > 80 || !/\d/.test(d.p) || /[<>\x00-\x1f]/.test(d.p)) return null;
+    const code = region.split('-')[0];
+    const currencyTag = d.p.match(/\b[A-Z]{3}\b/)?.[0];
+    if (currencyTag && currencyTag !== code) return null;
+    if (code === 'CHF' && !/\bCHF\b/.test(d.p)) return null;
+    if (d.p.includes('€') && code !== 'EUR') return null;
+    return {
+      price: d.p,
+      discount: Number.isInteger(d.d) && d.d >= 1 && d.d <= 100 ? '−' + d.d + ' %' : '',
+      date: Number.isFinite(d.t) && d.t > 0 && d.t <= Date.now()/1000 + 86400 ? d.t : 0
+    };
   }
 
   function render(doc, page, data) {
@@ -114,15 +118,17 @@
     const left = add(card, 'div', '');
     add(left, 'strong', (fr ? 'Minimum historique' : 'Historical low') + ' · ' + page.region);
     if (data) {
-      add(left, 'small', ['SteamDB', data.date].filter(Boolean).join(' · '));
+      const date = data.date ? new Intl.DateTimeFormat(fr ? 'fr-CH' : 'en-GB',
+        {dateStyle: 'medium', timeZone: 'UTC'}).format(data.date * 1000) : '';
+      add(left, 'small', ['SteamDB', date].filter(Boolean).join(' · '));
       if (data.discount) add(card, 'span', data.discount);
       const right = add(card, 'section', '');
       add(right, 'b', data.price);
       const delta = compare(page, data.price);
       if (delta) add(right, 'small', delta);
     } else {
-      add(left, 'small', fr ? 'Prix indisponible · Vérifie SteamDB dans Extendium' :
-        'Price unavailable · Check SteamDB in Extendium');
+      add(left, 'small', fr ? 'Prix indisponible pour cette région' :
+        'Price unavailable for this region');
       add(card, 'em', fr ? 'Voir sur SteamDB' : 'View on SteamDB');
     }
     add(card, 'i', '↗').setAttribute('aria-hidden', 'true');
@@ -141,45 +147,45 @@
     'i,em{font-style:normal;color:#8bd2ff}i{font-size:17px}'
   ].join('');
 
-  function attach(win, doc) {
-    let active, timer, fallback, waiting;
-    const seen = new WeakMap();
+  function attach(win, doc, lookup) {
+    let active, timer;
     function clear() {
-      if (active) {
-        active.card.remove();
-        active.widget?.style.removeProperty('display');
-        if (active.display) active.widget.style.setProperty('display', active.display, active.priority);
-        active = undefined;
-      }
+      active?.card?.remove();
+      if (active) win.clearTimeout(active.timeout);
+      active = undefined;
     }
-    function update() {
+    function show(task, page) {
+      if (!page || active !== task || page.app !== task.app || page.region !== task.region) return;
+      if (task.card && task.card.parentElement === page.area &&
+          task.raw === page.raw && task.lang === page.lang) return;
+      task.card?.remove();
+      task.card = render(doc, page, task.data);
+      task.raw = page.raw;
+      task.lang = page.lang;
+      page.area.prepend(task.card);
+    }
+    async function update() {
       const page = current(doc, win.location);
-      const key = page && page.app + ':' + page.region;
-      if (waiting !== key) {
-        win.clearTimeout(fallback);
-        waiting = key;
-        fallback = undefined;
-        if (key) fallback = win.setTimeout(() => { fallback = undefined; update(); }, 6000);
-      }
       if (!page) return clear();
-      const widget = page.area.querySelector('a.steamdb_prices');
-      const data = readWidget(widget, page.app);
-      if (widget) {
-        // Do not relabel a previous region's price during an in-place store change.
-        if (seen.has(widget) && seen.get(widget) !== key) return clear();
-        seen.set(widget, key);
-        if (!data) return clear(); // Preserve SteamDB's own loading or unknown format.
-      } else if (fallback !== undefined) return clear();
-
-      const signature = JSON.stringify([key, page.lang, page.raw, data]);
-      if (active?.signature === signature && active.widget === widget &&
-          active.card.parentElement === page.area) return;
+      if (active?.app === page.app && active.region === page.region) {
+        if (active.done) show(active, page);
+        return;
+      }
       clear();
-      const card = render(doc, page, data);
-      active = { card, signature, widget, display: widget?.style.getPropertyValue('display'),
-        priority: widget?.style.getPropertyPriority('display') };
-      page.area.prepend(card);
-      widget?.style.setProperty('display', 'none', 'important');
+      const task = active = {app: page.app, region: page.region};
+      try {
+        const deadline = new Promise(resolve => {
+          task.timeout = win.setTimeout(() => resolve(null), 10000);
+        });
+        const result = await Promise.race([lookup(page.app + ':' + page.region), deadline]);
+        task.data = interpret(result, page.region);
+      } catch {
+        console.info('Regional Price History: price unavailable');
+      } finally {
+        win.clearTimeout(task.timeout);
+      }
+      task.done = true;
+      show(task, current(doc, win.location));
     }
     function schedule() {
       if (timer !== undefined) return;
@@ -195,7 +201,6 @@
     return () => {
       observer.disconnect();
       win.clearTimeout(timer);
-      win.clearTimeout(fallback);
       win.removeEventListener('popstate', schedule);
       win.removeEventListener('pageshow', schedule);
       win.navigation?.removeEventListener('currententrychange', schedule);
@@ -204,14 +209,15 @@
   }
 
   if (typeof window === 'undefined') {
-    module.exports = {getRegion, current, readWidget, amount, compare, attach};
+    module.exports = {getRegion, current, interpret, amount, compare, attach};
     return;
   }
   if (window.top !== window || !['store.steampowered.com', 'store.steamchina.com'].includes(location.hostname)) return;
   const plugins = window.PLUGIN_LIST ??= {};
   plugins[plugin]?.dispose?.();
   const start = () => {
-    plugins[plugin] = {dispose: attach(window, document), __millennium_internal_plugin_name_do_not_use_or_change__: plugin};
+    plugins[plugin] = {dispose: attach(window, document, key =>
+      window.Millennium.callServerMethod(plugin, 'GetRegionalLow', {key})), __millennium_internal_plugin_name_do_not_use_or_change__: plugin};
   };
   if (document.documentElement) start();
   else document.addEventListener('DOMContentLoaded', start, {once: true});
