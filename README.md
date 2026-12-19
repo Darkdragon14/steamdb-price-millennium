@@ -37,3 +37,7 @@ npx --yes --package=@steambrew/starlight@1.1.4 starlight verify dist/com.darkdra
 ```
 
 The optional `lua5.1 checks/live.lua` uses curl for one network test on Linux. Store integration tests simulate Millennium and the store DOM. See [third-party notices](THIRD_PARTY_NOTICES.txt). Independent project by Darkdragon14, unaffiliated with Valve, SteamDB or Millennium.
+
+## Releases
+
+Set the same version in `plugin.json` and `millennium.toml` and publish a GitHub Release on that commit with a matching tag such as `v0.2.1`. GitHub Actions runs the tests, builds and verifies the installer with Starlight, then attaches the versioned `.star` and checks its SHA-256. Drafts wait until publication. A different file with the same name is never overwritten.

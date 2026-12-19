@@ -23,3 +23,7 @@ Le plugin utilise la devise du magasin Steam. En Suisse, il affiche le record en
 Le service utilisé par l’extension SteamDB est non documenté et peut changer. En cas d’indisponibilité, le lien reste accessible sans inventer de prix. L’écart est omis si le montant est ambigu ou si une nouvelle promotion est déjà inférieure au record enregistré. Le panier et le plugin Instant Gaming restent intacts.
 
 Version prévue pour Millennium 3.7.0. Les tests d’interface emploient des fiches simulées. Un test réseau séparé vérifie la réponse suisse sur Portal 2.
+
+## Publication
+
+Indique la même version dans `plugin.json` et `millennium.toml`, puis publie une Release GitHub sur ce commit avec le tag correspondant, par exemple `v0.2.1`. À la publication, GitHub Actions lance les tests, compile et vérifie le plugin avec Starlight, joint le fichier `.star` et contrôle son empreinte SHA-256. Un brouillon ne déclenche aucun envoi. Un fichier différent portant le même nom reste intact.
