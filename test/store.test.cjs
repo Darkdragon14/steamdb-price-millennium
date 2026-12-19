@@ -53,3 +53,24 @@ test('store integration, late SteamDB, other plug-ins, region change, SPA and cl
   assert.equal(card(),null);
   assert.equal(area.querySelector('.steamdb_prices').style.display,'');
 });
+
+test('no invented price when missing, recovery when SteamDB arrives later', async t => {
+  const dom = new JSDOM('<meta itemprop="priceCurrency" content="EUR"><div id="game_area_purchase"></div>',
+    {url:'https://store.steampowered.com/app/620/'});
+  const w = dom.window, d = w.document;
+  t.after(() => w.close());
+  const later = w.setTimeout.bind(w);
+  w.setTimeout = (callback, ms) => later(callback, ms === 6000 ? 20 : 10);
+  const stop = attach(w,d);
+  const root = () => d.getElementById('dd-regional-history').shadowRoot;
+  await new Promise(resolve => setTimeout(resolve,150));
+  assert.equal(root().querySelector('b'),null);
+  assert.match(root().querySelector('small').textContent,/unavailable/);
+  d.getElementById('game_area_purchase').insertAdjacentHTML('afterbegin',
+    '<a href="https://steamdb.info/app/620/" class="steamdb_prices"><div class="steamdb_prices_top">' +
+    '<b>−80%</b><b>1,99€</b></div></a>');
+  await new Promise(resolve => setTimeout(resolve,100));
+  assert.equal(root().querySelector('b').textContent,'1,99€');
+  assert.equal(root().querySelector('span').textContent,'−80%');
+  stop();
+});

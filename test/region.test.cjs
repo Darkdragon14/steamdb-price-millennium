@@ -44,7 +44,7 @@ test('localized amounts and exact difference', () => {
   assert.equal(amount('¥1,250'),125000);
   assert.equal(amount('1.234 KD','KWD'),null);
   const page = {raw:'12.50',region:'CHF',lang:'fr'};
-  assert.match(compare(page, 'CHF 7.50'), /CHF\s5[.,]00/);
+  assert.match(compare(page, 'CHF 7.50'), /(?:CHF\s5[.,]00|5[.,]00\sCHF)/);
   assert.equal(compare(page,'CHF 12.50'),'Au plus bas');
   assert.equal(compare(page,'CHF 13.00'),'');
   assert.equal(compare(page,'…'),'');
