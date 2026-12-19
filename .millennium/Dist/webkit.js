@@ -80,8 +80,13 @@
     return (fr ? 'Actuellement +' : 'Now +') + formatted;
   }
 
+  function decode(raw) {
+    const value = typeof raw === 'string' ? parse(raw) : raw;
+    return typeof value === 'string' ? parse(value) : value;
+  }
+
   function interpret(raw, region) {
-    const obj = typeof raw === 'string' ? parse(raw) : raw;
+    const obj = decode(raw);
     const d = obj?.data;
     if (obj?.success !== true || obj.region !== region || typeof d?.p !== 'string' ||
         d.p.length > 80 || !/\d/.test(d.p) || /[<>\x00-\x1f]/.test(d.p)) return null;
@@ -97,7 +102,7 @@
     };
   }
 
-  function render(doc, page, data) {
+  function render(doc, page, data, reason) {
     const fr = /^fr\b/i.test(page.lang);
     const host = doc.createElement('div');
     host.id = id;
@@ -127,8 +132,8 @@
       const delta = compare(page, data.price);
       if (delta) add(right, 'small', delta);
     } else {
-      add(left, 'small', fr ? 'Prix indisponible pour cette région' :
-        'Price unavailable for this region');
+      add(left, 'small', reason || (fr ? 'Prix indisponible pour cette région' :
+        'Price unavailable for this region'));
       add(card, 'em', fr ? 'Voir sur SteamDB' : 'View on SteamDB');
     }
     add(card, 'i', '↗').setAttribute('aria-hidden', 'true');
@@ -159,7 +164,7 @@
       if (task.card && task.card.parentElement === page.area &&
           task.raw === page.raw && task.lang === page.lang) return;
       task.card?.remove();
-      task.card = render(doc, page, task.data);
+      task.card = render(doc, page, task.data, task.reason);
       task.raw = page.raw;
       task.lang = page.lang;
       page.area.prepend(task.card);
@@ -178,9 +183,18 @@
           task.timeout = win.setTimeout(() => resolve(null), 10000);
         });
         const result = await Promise.race([lookup(page.app + ':' + page.region), deadline]);
-        task.data = interpret(result, page.region);
+        const reply = decode(result);
+        task.data = interpret(reply, page.region);
+        if (!task.data) {
+          const fr = page.lang.startsWith('fr');
+          if (!reply || reply.success === undefined) task.reason = fr ? 'Millennium ne répond pas' : 'Millennium did not respond';
+          else if (Number.isInteger(reply.status)) {
+            task.reason = (fr ? 'SteamDB indisponible' : 'SteamDB unavailable') +
+              (reply.status > 0 ? ' (HTTP ' + reply.status + ')' : '');
+          }
+        }
       } catch {
-        console.info('Regional Price History: price unavailable');
+        task.reason = page.lang.startsWith('fr') ? 'Module de prix inaccessible' : 'Price module unavailable';
       } finally {
         win.clearTimeout(task.timeout);
       }

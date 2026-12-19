@@ -10,7 +10,7 @@ local function price(app, currency)
         headers = {
             ["Accept"] = "application/json",
             ["X-Requested-With"] = "SteamDB",
-            ["User-Agent"] = "RegionalPriceHistory/0.2.0 (Millennium; based on " .. client .. ")",
+            ["User-Agent"] = "RegionalPriceHistory/0.2.1 (Millennium; based on " .. client .. ")",
             ["Origin"] = client,
             ["Sec-Fetch-Dest"] = "empty",
             ["Sec-Fetch-Mode"] = "cors",

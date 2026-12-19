@@ -1,6 +1,6 @@
 # Regional Price History pour Millennium
 
-[English](README.md) · Version privée 0.2.0
+[English](README.md) · Version privée 0.2.1
 
 L’encart affiche le minimum historique SteamDB de la région du magasin, près des options d’achat. Il indique la dernière date connue et la remise quand elles sont disponibles. La mention « Au plus bas » signifie que le jeu est actuellement au prix record. Sinon, l’écart indique le supplément à payer aujourd’hui. Un clic ouvre l’historique SteamDB dans le navigateur par défaut.
 

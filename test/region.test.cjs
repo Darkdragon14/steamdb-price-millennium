@@ -36,6 +36,7 @@ test('keep only the regional all-time low and ignore the two-year low', () => {
   const response = {success:true, region:'CHF', data:{p:'CHF 1.05', d:90, t:1576713600, l:'CHF 1.99'}};
   assert.deepEqual(interpret(JSON.stringify(response), 'CHF'),
     {price:'CHF 1.05', discount:'−90 %',date:1576713600});
+  assert.equal(interpret(JSON.stringify(JSON.stringify(response)),'CHF').price,'CHF 1.05');
   assert.equal(interpret(response,'EUR'),null);
   for (const p of ['1,99€', 'EUR 1.99', 'USD 1.99', '<img src=1>', '']) {
     assert.equal(interpret({...response,data:{p}},'CHF'),null);

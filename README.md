@@ -1,6 +1,6 @@
 # Regional Price History for Millennium
 
-[Français](README.fr.md) · Private preview 0.2.0
+[Français](README.fr.md) · Private preview 0.2.1
 
 See the historical low **for the current Steam store region** next to the purchase options. The card shows the recorded price, the last time it was seen and the discount when available. It compares Steam's current price with that low, and opens the game's SteamDB price history in the default browser. Instant Gaming and Steam purchase controls are left intact.
 

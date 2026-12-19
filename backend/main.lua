@@ -28,7 +28,8 @@ local function remember(key, body, ttl)
     return body
 end
 
-local function GetRegionalLow(key)
+-- Millennium resolves RPC entry points by name in the plugin's global Lua environment.
+function GetRegionalLow(key)
     if type(key) ~= "string" or #key > 20 then return empty end
     local app, region = key:match("^([1-9]%d*):([A-Z%-]+)$")
     if not supported[region] or tonumber(app) > 4294967295 then return empty end
@@ -46,13 +47,14 @@ local function GetRegionalLow(key)
             blockedUntil = now + math.max(60, delay or 600)
         end
         logger:info("Regional price unavailable (HTTP " .. tostring(status) .. ")")
-        return remember(key, empty, 120)
+        return remember(key, json.encode({success = false, status = status}), 120)
     end
     if type(res.body) ~= "string" or #res.body > 8192 then return remember(key, empty, 120) end
     local parsed, obj = pcall(json.decode, res.body)
     local data = parsed and type(obj) == "table" and obj.success == true and obj.data
     if type(data) ~= "table" or type(data.p) ~= "string" or #data.p > 80
         or not data.p:find("%d") or data.p:find("[<>%c]") then
+        logger:info("Regional price missing from SteamDB response")
         return remember(key, empty, 300)
     end
     if region == "CHF" and not data.p:find("CHF", 1, true) then return remember(key, empty, 300) end
@@ -65,7 +67,10 @@ local function GetRegionalLow(key)
 end
 
 return {
-    on_load = function() millennium.ready() end,
+    on_load = function()
+        logger:info("Regional Price History loaded")
+        millennium.ready()
+    end,
     on_frontend_loaded = function() end,
     on_unload = function() cache = {} end,
     GetRegionalLow = GetRegionalLow

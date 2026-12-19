@@ -14,7 +14,8 @@ package.loaded.http = { get = function(url, options)
 end }
 local plugin = dofile("backend/main.lua")
 plugin.on_load()
-local function price(key) return json.decode(plugin.GetRegionalLow(key)) end
+assert(type(_G.GetRegionalLow) == "function" and _G.GetRegionalLow == plugin.GetRegionalLow)
+local function price(key) return json.decode(_G.GetRegionalLow(key)) end
 for _, bad in ipairs({"0:USD", "620:FOO", "620:CHF&cc=US", "620:USD-OTHER", "4294967296:EUR", 3}) do
     assert(not price(bad).success)
 end
