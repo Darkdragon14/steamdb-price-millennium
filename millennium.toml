@@ -1,0 +1,19 @@
+[plugin]
+id = "com.darkdragon14.steamdb-price"
+name = "Regional Price History"
+version = "0.2.1"
+author = "Darkdragon14"
+description = "Shows the regional SteamDB historical low and the difference from today's Steam price."
+
+[backend]
+entry = "backend/main.lua"
+sources = ["backend/main.lua", "backend/transport.lua"]
+
+[frontend]
+entry = "star/frontend.js"
+
+[webkit]
+entry = "star/webkit.js"
+
+[assets]
+resources = ["THIRD_PARTY_NOTICES.txt"]

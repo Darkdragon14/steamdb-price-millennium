@@ -125,7 +125,8 @@
     if (data) {
       const date = data.date ? new Intl.DateTimeFormat(fr ? 'fr-CH' : 'en-GB',
         {dateStyle: 'medium', timeZone: 'UTC'}).format(data.date * 1000) : '';
-      add(left, 'small', ['SteamDB', date].filter(Boolean).join(' · '));
+      const source = add(left, 'small', date ? date + ' · ' : '');
+      add(source, 'em', fr ? 'Voir sur SteamDB' : 'View on SteamDB');
       if (data.discount) add(card, 'span', data.discount);
       const right = add(card, 'section', '');
       add(right, 'b', data.price);
@@ -136,7 +137,6 @@
         'Price unavailable for this region'));
       add(card, 'em', fr ? 'Voir sur SteamDB' : 'View on SteamDB');
     }
-    add(card, 'i', '↗').setAttribute('aria-hidden', 'true');
     return host;
   }
 
@@ -149,7 +149,7 @@
     'div{flex:1 1 205px}strong{font-weight:500}small{display:block;color:#afc9da;font-size:12px;margin-top:3px}',
     'span{background:#405929;color:#c5ed76;padding:4px 7px;font-size:15px}',
     'b{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}',
-    'i,em{font-style:normal;color:#8bd2ff}i{font-size:17px}'
+    'em{font-style:normal;color:#8bd2ff;white-space:nowrap}a:hover em,a:focus-visible em{text-decoration:underline;text-underline-offset:2px}'
   ].join('');
 
   function attach(win, doc, lookup) {

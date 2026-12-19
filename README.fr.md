@@ -8,9 +8,11 @@ L’encart affiche le minimum historique SteamDB de la région du magasin, près
 
 **Un seul plugin Millennium suffit.** Le module de prix et l’affichage sont inclus. Aucune extension de navigateur ni clé API à configurer.
 
-1. Extrais le dossier `com.darkdragon14.steamdb-price` dans `Steam\millennium\plugins\` sous Windows ou `~/.local/share/millennium/plugins/` sous Linux. Il doit contenir directement `plugin.json`, `backend/` et `.millennium/Dist/`.
-2. Redémarre Steam. Dans Millennium → Plugins, active **Regional Price History** et applique les changements.
+1. Télécharge [com.darkdragon14.steamdb-price-v0.2.1.star](https://github.com/Darkdragon14/steamdb-price-millennium/releases/tag/v0.2.1) depuis la section Releases.
+2. Dans Millennium → Plugins → Installer un plugin, sélectionne le fichier `.star`. Active **Regional Price History** et applique les changements.
 3. Ouvre une fiche payante, par exemple [Portal 2](https://store.steampowered.com/app/620/). Compare le prix à la ligne de ta devise dans [SteamDB](https://steamdb.info/app/620/#pricehistory).
+
+Si le plugin est déjà installé sous forme de dossier, conserve une seule copie. Pour passer au fichier `.star`, déplace d’abord le dossier `com.darkdragon14.steamdb-price` hors du répertoire des plugins, Steam fermé.
 
 ## Fonctionnement
 

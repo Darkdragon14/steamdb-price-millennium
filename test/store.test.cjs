@@ -86,3 +86,19 @@ test('runtime entry point calls Millennium with the app and regional currency on
   assert.equal(card().shadowRoot.querySelector('b').textContent,'CHF 1.05');
   w.PLUGIN_LIST['com.darkdragon14.steamdb-price'].dispose();
 });
+
+test('equal price on Cyberpunk 2077 keeps the history link separate from the price', async t => {
+  const {w,d,settle,card} = fixture(t);
+  w.history.replaceState({}, '', '/app/1091500/Cyberpunk_2077/');
+  d.querySelector('meta[itemprop=price]').content = '16.79';
+  const stop = attach(w,d,async () => ({success:true,region:'CHF',data:{p:'CHF 16.79',d:70,t:1797465600}}));
+  await settle();
+  const root = card().shadowRoot;
+  assert.equal(root.querySelector('section b').textContent, 'CHF 16.79');
+  assert.equal(root.querySelector('section small').textContent, 'Au plus bas');
+  assert.equal(root.querySelector('div small em').textContent, 'Voir sur SteamDB');
+  assert.equal(root.querySelector('span').textContent, '−70 %');
+  assert.doesNotMatch(root.querySelector('a').textContent, /[↗↑]/);
+  assert.equal(root.querySelector('a').href, 'steam://openurl_external/https://steamdb.info/app/1091500/#pricehistory');
+  stop();
+});

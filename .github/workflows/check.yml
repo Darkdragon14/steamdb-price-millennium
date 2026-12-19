@@ -15,6 +15,11 @@ jobs:
       - run: lua5.1 test/backend.lua
       - run: node --test
       - run: python3 package.py
+      - name: Build and verify the Millennium installer
+        run: |
+          mkdir -p dist
+          npx --yes --package=@steambrew/starlight@1.1.4 starlight pack --release -o dist
+          npx --yes --package=@steambrew/starlight@1.1.4 starlight verify dist/com.darkdragon14.steamdb-price.star
       - name: Verify Steam-only regional lows on request
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[live]')
         run: lua5.1 checks/live.lua

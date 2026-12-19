@@ -8,9 +8,11 @@ See the historical low **for the current Steam store region** next to the purcha
 
 Install **Regional Price History** as one plugin. The archive includes both the Lua client and the store integration. No browser extension, key, Python runtime or additional plugin is required.
 
-1. Extract the `com.darkdragon14.steamdb-price` folder into `Steam/millennium/plugins/` on Windows or `~/.local/share/millennium/plugins/` on Linux. The plugin folder contains `plugin.json`, `backend/` and `.millennium/Dist/`.
-2. Restart Steam, enable Regional Price History in Millennium → Plugins and apply changes.
+1. Download [com.darkdragon14.steamdb-price-v0.2.1.star](https://github.com/Darkdragon14/steamdb-price-millennium/releases/tag/v0.2.1) from Releases.
+2. In Millennium → Plugins → Install a plugin, select the `.star` file. Enable **Regional Price History** and apply changes.
 3. Open [Portal 2](https://store.steampowered.com/app/620/) and check the price against your currency on [SteamDB](https://steamdb.info/app/620/#pricehistory).
+
+Use one copy at a time. If migrating from the unpacked version, exit Steam and move the `com.darkdragon14.steamdb-price` directory outside the plugins folder before installing the `.star` file.
 
 ## Data and privacy
 
@@ -29,6 +31,9 @@ npm install --no-save --ignore-scripts jsdom@26.1.0
 node --test
 lua5.1 test/backend.lua
 python3 package.py
+mkdir -p dist
+npx --yes --package=@steambrew/starlight@1.1.4 starlight pack --release -o dist
+npx --yes --package=@steambrew/starlight@1.1.4 starlight verify dist/com.darkdragon14.steamdb-price.star
 ```
 
 The optional `lua5.1 checks/live.lua` uses curl for one network test on Linux. Store integration tests simulate Millennium and the store DOM. See [third-party notices](THIRD_PARTY_NOTICES.txt). Independent project by Darkdragon14, unaffiliated with Valve, SteamDB or Millennium.
