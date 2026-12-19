@@ -3,7 +3,6 @@
   "name": "com.darkdragon14.steamdb-price",
   "common_name": "Regional Price History",
   "version": "0.1.0",
-  "description": "Shows the SteamDB historical low for your Steam store region on game pages.",
-  "useBackend": true,
-  "backendType": "lua"
+  "description": "Shows your regional historical low and price difference using SteamDB for Extendium.",
+  "useBackend": false
 }
