@@ -1,6 +1,6 @@
 Regional currency mappings adapted from SteamDatabase/BrowserExtension
 https://github.com/SteamDatabase/BrowserExtension (manifest 4.39)
-scripts/store/app.js
+scripts/store/app.js and scripts/background.js
 
 Copyright (c) 2013-current, SteamDB
 All rights reserved.

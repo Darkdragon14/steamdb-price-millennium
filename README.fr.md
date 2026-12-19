@@ -1,22 +1,23 @@
 # Regional Price History pour Millennium
 
-[English](README.md) · Version privée 0.1.0
+[English](README.md) · Version privée 0.2.0
 
 L’encart affiche le minimum historique SteamDB de la région du magasin, près des options d’achat. Il indique la dernière date connue et la remise quand elles sont disponibles. La mention « Au plus bas » signifie que le jeu est actuellement au prix record. Sinon, l’écart indique le supplément à payer aujourd’hui. Un clic ouvre l’historique SteamDB dans le navigateur par défaut.
 
 ## Installation
 
-1. Dans Millennium → Plugins, installe [Extendium](https://steambrew.app/plugin/788ed8554492) version 2 ou plus récente avec l’identifiant `788ed8554492`. Active-le et redémarre Steam si nécessaire.
-2. Dans Steam, ouvre l’icône de puzzle → Manage extensions → Install extension. Installe [SteamDB](https://chromewebstore.google.com/detail/steamdb/kdbmhfkmnlmbkgbabkdealhhbfhlmmon) dans **le navigateur de Steam**. L’installation dans Chrome seul ne suffit pas. Laisse activée l’option du prix historique le plus bas. Les autres fonctions de SteamDB sont facultatives.
-3. Extrais le dossier `com.darkdragon14.steamdb-price` dans `Steam\millennium\plugins\` sous Windows, ou `~/.local/share/millennium/plugins/` sous Linux. Vérifie que `plugin.json` et `.millennium/Dist/` figurent directement dans ce dossier.
-4. Redémarre Steam et active **Regional Price History** dans Millennium → Plugins. Applique les changements et ouvre la fiche d’un jeu payant, par exemple [Portal 2](https://store.steampowered.com/app/620/). Compare le montant avec la ligne de ta devise dans [SteamDB](https://steamdb.info/app/620/#pricehistory).
+**Un seul plugin Millennium suffit.** Le module de prix et l’affichage sont inclus. Aucune extension de navigateur ni clé API à configurer.
+
+1. Extrais le dossier `com.darkdragon14.steamdb-price` dans `Steam\millennium\plugins\` sous Windows ou `~/.local/share/millennium/plugins/` sous Linux. Il doit contenir directement `plugin.json`, `backend/` et `.millennium/Dist/`.
+2. Redémarre Steam. Dans Millennium → Plugins, active **Regional Price History** et applique les changements.
+3. Ouvre une fiche payante, par exemple [Portal 2](https://store.steampowered.com/app/620/). Compare le prix à la ligne de ta devise dans [SteamDB](https://steamdb.info/app/620/#pricehistory).
 
 ## Fonctionnement
 
-L’extension officielle SteamDB fournit le prix. Ce plugin lit son encart localement, sans requête réseau supplémentaire ni stockage persistant. Il ne modifie ni le panier, ni la région du compte, ni le plugin Instant Gaming. Désactive Regional Price History pour retrouver l’encart SteamDB d’origine.
+Le plugin utilise la devise du magasin Steam. En Suisse, il affiche le record en CHF même si Steam est en anglais. Pour les régions en dollars américains, le pays du magasin détermine la zone tarifaire. Le record concerne la fiche du jeu et peut différer du prix d’une édition spéciale. Les jeux gratuits et les zones indéterminées sont ignorés.
 
-La devise vient du magasin Steam, indépendamment de la langue. En Suisse, le record est en CHF. Pour les régions en USD, le pays du magasin distingue les zones tarifaires. Le record concerne la fiche du jeu et peut différer du prix d’une édition spéciale. Le minimum sur deux ans et les prix étrangers sont exclus.
+À l’ouverture d’une fiche, le module Lua demande à `extension.steamdb.info` le prix pour l’identifiant du jeu et la zone tarifaire. Il reprend le format du [client Millennium de BossSloth](https://github.com/BossSloth/Steam-SteamDB-extension), dont il conserve l’en-tête Origin. Il s’identifie comme RegionalPriceHistory dans le champ User-Agent. Il n’envoie ni identifiant de compte Steam, ni cookie, ni jeton. Il conserve jusqu’à 128 réponses en mémoire, une heure pour les résultats valides. Il n’y a pas de collecte en arrière-plan.
 
-Si le prix manque après six secondes, un lien vers SteamDB reste disponible. Vérifie alors l’option de prix dans SteamDB via Extendium et recharge la fiche. Le calcul de l’écart est omis en cas de montant ambigu ou de promotion plus récente que les données SteamDB. Les jeux gratuits et les régions indéterminées sont ignorés.
+Le service utilisé par l’extension SteamDB est non documenté et peut changer. En cas d’indisponibilité, le lien reste accessible sans inventer de prix. L’écart est omis si le montant est ambigu ou si une nouvelle promotion est déjà inférieure au record enregistré. Le panier et le plugin Instant Gaming restent intacts.
 
-Version prévue pour Millennium 3.7.0. Les tests automatisés utilisent des fiches simulées. Le format de l’encart dépend de la version de SteamDB.
+Version prévue pour Millennium 3.7.0. Les tests d’interface emploient des fiches simulées. Un test réseau séparé vérifie la réponse suisse sur Portal 2.
